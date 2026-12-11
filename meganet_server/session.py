@@ -46,6 +46,33 @@ def message_block(text: str) -> bytes:
     return b"#message begin#\r" + body + b"#message end#\r"
 
 
+async def host_login(conn: Conn, log: logging.Logger) -> None:
+    # No lowercase 'g' before "login:": the cartridge answers a stray 'g' with a CR.
+    await conn.write(b"\r\nMEGA NET\r\n\r\nlogin: ")
+    while True:
+        user = await conn.read_raw_line(120)
+        log.info("C> login %r", show(user))
+        if not user:
+            await conn.write(b"\r\nlogin: ")
+            continue
+        await conn.write(b"\r\nPassword: ")
+        password = await conn.read_raw_line(60)
+        log.info("C> password %r", show(password))
+        if user == content.LOGIN_USER and password == content.LOGIN_PASSWORD:
+            return
+        await conn.write(b"\r\nLogin incorrect\r\nlogin: ")
+
+
+async def handshake(conn: Conn, log: logging.Logger) -> None:
+    await conn.wait_for(b"MAURICIO", 60)
+    log.info("C> MAURICIO, S> ACK")
+    await conn.write(bytes([ACK]))
+    while (b := await conn.read_byte(60)) not in (DLE, 0x00):
+        log.debug("ignored during training: %02X", b)
+    log.info("C> training (%02X), S> ACK", b)
+    await conn.write(bytes([ACK]))
+
+
 class Session:
     def __init__(self, conn: Conn, mailbox: Mailbox, log: logging.Logger,
                  ack_timeout: float = 10.0):
@@ -56,8 +83,8 @@ class Session:
         self.user: str | None = None
 
     async def run(self) -> None:
-        await self.host_login()
-        await self.handshake()
+        await host_login(self.conn, self.log)
+        await handshake(self.conn, self.log)
         await self.link.send(b"#bemvindo#\r" + READY)
         while True:
             line = decode(await self.link.read_line())
@@ -83,33 +110,6 @@ class Session:
                 return
             else:
                 self.log.warning("unknown command %r", line)
-
-    # -- §3 host login and handshake (raw bytes, before the link layer) ------------
-
-    async def host_login(self) -> None:
-        # No lowercase 'g' before "login:": the cartridge answers a stray 'g' with a CR.
-        await self.conn.write(b"\r\nMEGA NET\r\n\r\nlogin: ")
-        while True:
-            user = await self.conn.read_raw_line(120)
-            self.log.info("C> login %r", show(user))
-            if not user:
-                await self.conn.write(b"\r\nlogin: ")
-                continue
-            await self.conn.write(b"\r\nPassword: ")
-            password = await self.conn.read_raw_line(60)
-            self.log.info("C> password %r", show(password))
-            if user == content.LOGIN_USER and password == content.LOGIN_PASSWORD:
-                return
-            await self.conn.write(b"\r\nLogin incorrect\r\nlogin: ")
-
-    async def handshake(self) -> None:
-        await self.conn.wait_for(b"MAURICIO", 60)
-        self.log.info("C> MAURICIO, S> ACK")
-        await self.conn.write(bytes([ACK]))
-        while (b := await self.conn.read_byte(60)) not in (DLE, 0x00):
-            self.log.debug("ignored during training: %02X", b)
-        self.log.info("C> training (%02X), S> ACK", b)
-        await self.conn.write(bytes([ACK]))
 
     # -- §5.2 commands -------------------------------------------------------------
 

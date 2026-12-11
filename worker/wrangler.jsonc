@@ -5,8 +5,8 @@
   "d1_databases": [{
     "binding": "DB",
     "database_name": "meganet",
-    // Filled with the real D1 id at deploy time.
-    "database_id": "00000000-0000-0000-0000-000000000000",
+    // Production D1 database (meganet).
+    "database_id": "6bbabf1b-f0ef-489a-851f-1cff6b5c9853",
     "migrations_dir": "migrations"
   }],
   "routes": [{ "pattern": "meganet.topemu.org", "custom_domain": true }],

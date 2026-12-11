@@ -230,25 +230,6 @@ class Cartridge:
             raise CartridgeError("no begin mail")
         return await self.receive_list(1, 25000)
 
-    async def send_mail_https(self) -> list[bytes]:
-        """Receive the v1 empty-list spelling without changing the ROM token reader.
-
-        With no CR between begin/end, token() sees both and prioritizes 'end'.
-        Match the begin marker separately, then accept the omitted CR only for
-        the documented empty body. Existing send_mail() remains the ROM oracle.
-        """
-        await self.send(b"#send mail#\r")
-        await self.expect(b"#begin mail#")
-        c = await self.sgetc()
-        if c == 0x23:
-            await self.expect(b"end mail#\r")
-            if await self.token() != 4:
-                raise CartridgeError("no ready after empty list")
-            return [b""]
-        if c != 0x0D:
-            raise CartridgeError("no CR after begin mail")
-        return await self.receive_list(1, 25000)
-
     async def send_news(self, group: str) -> list[bytes]:  # $83B0
         await self.send(f"#send news {group}#\r".encode())
         await self.expect(f"#begin news {group}#\r".encode())

@@ -38,9 +38,8 @@ python3 -m unittest discover -s tests -t .
 The fixture applies local migrations in a temporary directory, starts Wrangler on a free
 port, drives the unchanged ROM oracle through an in-process bridge, and stops Wrangler
 and removes its temporary storage. Each scenario clears its local test database.
-An added `send_mail_https` oracle helper accepts the mandated empty-mail spelling
-`#begin mail##end mail#`: the existing ROM token reader otherwise classifies that
-combined token as `end` before `begin`. All original oracle methods remain unchanged.
+With no mail the Worker answers `#begin mail#\r#end mail#\r#ready#\r` (one empty body), which the
+unchanged ROM oracle reads as an empty list.
 Tests skip with a clear message if Wrangler is missing. `.work/xdg` is used for Wrangler
 configuration and logs so no home-directory writes are required.
 

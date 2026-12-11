@@ -14,6 +14,9 @@ import urllib.request
 from .link import ACK, ETX, MAX_PAYLOAD, MAX_TRIES, NAK, STX, Conn, LinkError, checksum, server_frame
 from .session import handshake, host_login
 
+# Cloudflare's browser integrity check rejects the default Python-urllib agent.
+USER_AGENT = 'meganet-bridge/1'
+
 
 class DuplexLink:
     """Only pump reads the socket. Transmit and receive can progress together."""
@@ -90,7 +93,7 @@ async def exchange(url: str, state: str | None, acked: int | None, data: bytes, 
     payload = json.dumps(dict(v=1, state=state, acked=acked, data=base64.b64encode(data).decode())).encode()
 
     def post():
-        req = urllib.request.Request(url.rstrip('/') + '/v1/exchange', payload, {'Content-Type': 'application/json'})
+        req = urllib.request.Request(url.rstrip('/') + '/v1/exchange', payload, {'Content-Type': 'application/json', 'User-Agent': USER_AGENT})
         with urllib.request.urlopen(req, timeout=30) as response:
             return json.load(response)
 

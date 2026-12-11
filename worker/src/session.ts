@@ -72,7 +72,7 @@ export async function process(s:State, data:string, db:Database, ip:string, resp
       s.mode=line === '#get cadastro#' ? 'cadastro' : 'upload'; s.lines=[]; output+=READY;
     } else if (line === '#send mail#') {
       const bodies=await db.download(s,response);
-      output += bodies.length ? '#begin mail#\r'+bodies.join('#sep#\r')+'#end mail#\r'+READY : '#begin mail##end mail#\r'+READY;
+      output += bodies.length ? '#begin mail#\r'+bodies.join('#sep#\r')+'#end mail#\r'+READY : '#begin mail#\r#end mail#\r'+READY;
     } else if (words[0] === 'send' && words[1] === 'news') {
       const group=words[2] ?? '';
       output += `#begin news ${group}#\r` + news(group,group === '2' ? await db.names() : []).map(encode).join('#item#\r') + '#end news#\r' + READY;

@@ -149,13 +149,13 @@ class WorkerTests(unittest.IsolatedAsyncioTestCase):
     async def test_01_account_welcome_and_confirmation(self):
         c, text = await self.login('welcome1')
         self.assertIn('criada agora', text)
-        mail = await c.send_mail_https()
+        mail = await c.send_mail()
         self.assertEqual(len(mail), 1)
         self.assertIn(b'Bem-vindo ao MEGA NET!', mail[0])
         await c.bye()
         c, text = await self.login('welcome1')
         self.assertIn('Bem-vindo de volta', text)
-        self.assertEqual(await c.send_mail_https(), [b''])
+        self.assertEqual(await c.send_mail(), [b''])
         await c.bye()
 
     async def test_02_wrong_password(self):
@@ -165,33 +165,33 @@ class WorkerTests(unittest.IsolatedAsyncioTestCase):
         text, tokens = await c.identify('wrong2', 'wrong')
         self.assertIn('ERRO', text)
         self.assertEqual(tokens, [6, 4])
-        self.assertEqual(await c.send_mail_https(), [b''])
+        self.assertEqual(await c.send_mail(), [b''])
         await c.bye()
 
     async def test_03_local_addresses(self):
         b, _ = await self.login('b3')
-        await b.send_mail_https()  # consume welcome
+        await b.send_mail()  # consume welcome
         await b.bye()
         a, _ = await self.login('a3')
         await a.get_mail([(to, 'oi', f'corpo {i}') for i, to in enumerate(
             ['B3', 'b3@meganet.topemu.org', 'b3@meganet.tectoy.com.br'])])
         await a.bye()
         b, _ = await self.login('B3')
-        mails = await b.send_mail_https()
+        mails = await b.send_mail()
         self.assertEqual(len(mails), 3)
         for i, mail in enumerate(mails):
             self.assertIn(f'corpo {i}'.encode(), mail)
         await b.bye()
         b, _ = await self.login('b3')
-        self.assertEqual(await b.send_mail_https(), [b''])
+        self.assertEqual(await b.send_mail(), [b''])
         await b.bye()
 
     async def test_04_bounces_and_reply(self):
         c, _ = await self.login('bounce4')
-        await c.send_mail_https()
+        await c.send_mail()
         await c.get_mail([('unknown4', 'oi', 'original'), ('x@example.com', 'fora', 'original'),
                           ('sugestoes@meganet.tectoy.com.br', 'ideia', 'mais jogos')])
-        mails = await c.send_mail_https()
+        mails = await c.send_mail()
         self.assertEqual(len(mails), 3)
         self.assertIn(b'MAILER-DAEMON', mails[0])
         self.assertIn('desconhecido'.encode(), mails[0])
@@ -250,14 +250,14 @@ class WorkerTests(unittest.IsolatedAsyncioTestCase):
 
     async def test_09_unconfirmed_redelivery(self):
         c, _ = await self.login('redelivery9')
-        first = await c.send_mail_https()
+        first = await c.send_mail()
         c.w.close()  # no later exchange carries the response acknowledgement
         await c.w.wait_closed()
         c, _ = await self.login('redelivery9')
-        self.assertEqual(await c.send_mail_https(), first)
+        self.assertEqual(await c.send_mail(), first)
         await c.bye()
         c, _ = await self.login('redelivery9')
-        self.assertEqual(await c.send_mail_https(), [b''])
+        self.assertEqual(await c.send_mail(), [b''])
         await c.bye()
 
     async def request(self, payload, headers=None):

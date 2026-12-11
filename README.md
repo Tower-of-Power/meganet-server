@@ -8,6 +8,33 @@ internal only.
 Protocol reference (everything here follows it): `conversion-desk`
 `knowledge/topics/meganet-tectoy-protocol.md`.
 
+## HTTPS service and TCP bridge
+
+The production service lives in `worker/`: a dependency-free Cloudflare Worker with D1
+accounts, internal mail, news, PBKDF2 passwords and signed session state. See
+[worker/README.md](worker/README.md) for local setup, API details and deployment steps.
+The Python server below remains the hard-coded reference service.
+
+An emulator can keep its existing TCP modem connection by dialing the bridge:
+
+```sh
+python3 -m meganet_server.bridge --url https://meganet.topemu.org --port 1995
+```
+
+For local development, start Wrangler as described in the Worker README and use
+`--url http://127.0.0.1:8787`. The bridge handles login, training and the full-duplex framed
+link locally; only session payloads go over HTTPS. It uses Python's standard library.
+
+Run all reference and Worker integration tests from this repository:
+
+```sh
+python3 -m unittest discover -s tests -t .
+```
+
+Worker tests require globally installed Wrangler 4.x. They use local D1 only, start and
+stop their own Worker and bridge, and write Wrangler configuration/logs under `.work/`.
+Without Wrangler, the Worker module is skipped with an explicit reason.
+
 ## Request (2026-12-10)
 
 > faça uma api simples, por enquanto só com o conteúdo hardcoded mesmo. depois eu pego o
@@ -47,7 +74,7 @@ online:       pass bytes both ways; "+++" from the cartridge -> command mode
 Put "1\r" in the receive queue **before** any byte from the server. The cartridge reads the
 result digit first, then starts waiting for `login:`.
 
-## What the server does
+## What the reference Python server does
 
 | step | detail |
 |---|---|
@@ -72,4 +99,7 @@ The content lives in `meganet_server/content.py`.
 | `meganet_server/session.py` | login, handshake and the `#…#` commands |
 | `meganet_server/content.py` | hard-coded content and limits |
 | `meganet_server/text.py` | the cartridge reader's text rules |
+| `worker/` | HTTPS session service and D1 migrations |
+| `meganet_server/bridge.py` | TCP modem gateway to the HTTPS service |
+| `tests/test_worker.py` | local Worker and bridge integration tests |
 | `tests/cartridge.py` | the client written from the cartridge disassembly, used as the test oracle |

@@ -1,0 +1,14 @@
+{
+  "name": "meganet",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-01",
+  "d1_databases": [{
+    "binding": "DB",
+    "database_name": "meganet",
+    // Production D1 database (meganet).
+    "database_id": "6bbabf1b-f0ef-489a-851f-1cff6b5c9853",
+    "migrations_dir": "migrations"
+  }],
+  "routes": [{ "pattern": "meganet.topemu.org", "custom_domain": true }],
+  "observability": { "enabled": true }
+}
